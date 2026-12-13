@@ -1,0 +1,23 @@
+# lid-audit
+
+Skills and scripts for auditing the GlotLID training corpus: finding new data, deciding where each label goes, and testing a change.
+
+## Skills
+
+- `skills/lid-data-discovery`: where to find text, reading big datasets, checking the language, cleaning, the per-language report.
+- `skills/lid-corpus-audit`: the data/, pending/, small/ and drop/ rules, merges, contamination, decontamination, naming.
+- `skills/lid-evaluation`: benchmarks, own test sets, the family proxy A/B, FPR checks, screens and full trains.
+
+To use them with Claude Code, copy the folders under `skills/` into `.claude/skills/`.
+
+## Scripts
+
+- `dataset_lid_report.py`: run a LID model over a new dataset; per language: corpus folder, recall, top predictions.
+- `family_proxy.py`: small fastText A/B on one label and its neighbours, with and without new data.
+- `proxy_score.py`: recall, precision, pulled-in lines and F1 per label for a proxy run.
+- `decontam_scan.py`: find benchmark sentences inside the corpus (dry run).
+- `crawl_prefix.py`: polite crawl of one site under a path prefix.
+
+## Contributing
+
+Issues and pull requests are welcome.
