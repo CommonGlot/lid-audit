@@ -56,7 +56,28 @@ Not an update of the big model: a complete small fastText trained from scratch o
 - no neighbour with a benchmark loses more than seed noise in F1;
 - for a new label next to an existing one: the neighbour's precision rises or stays (the new label must take back
   its own lines, not the neighbour's).
-Failing labels stay in pending/ (real text) or go to drop/ (they steal lines). Worked example: Central Pame `pbs`
+Failing labels stay in pending/ (real text) or go to drop/ (they steal lines).
+
+**Joint proxy for a big new dataset** (hundreds of labels): one run instead of one per family. Labels = every
+dataset label + every label the model predicts for its lines + the contact languages (about 700 labels, 30M lines,
+~30 min per model on 30 threads). Arm B adds the dataset's train split to every label at once (`--new-dir`, one
+`LABEL.txt` per label; for pending/small/drop labels the file also holds the label's corpus text). Test lines: the
+benchmarks of all these labels (<= 200 per benchmark and label) + the dataset's held-out split (<= 300 per label).
+`scripts/joint_decide.py` gives each label its decision with these rules:
+- labels in data/: recall in A >= 0.90 -> the set stays a test set only; recall up by >= 0.05 with precision and
+  benchmark recall kept and <= 2 benchmark lines pulled -> add; otherwise no add (its file goes to drop/ when it
+  pulls lines, else pending/);
+- other labels: the pass rules above (precision >= 0.99, recall >= 0.5, <= 2 pulled benchmark lines) -> data/;
+  precision < 0.90 or > 2 pulled lines -> drop/; otherwise pending/ (small/ under 1,000 lines).
+A joint run sums all additions, so its list of benchmarked labels that lose F1 also holds losses from labels that
+are then rejected; read each label's own `pulled`/`steals` columns. The paired 60M screen still follows.
+- A label with no held-out split in the dataset gets one: hold out speakers (1 when there are 1-3, else 25%), or
+  the last 20% of lines for a single speaker, and rerun those labels in a small follow-up proxy. Those speakers stay
+  out of training.
+- A merge is tested like this too: arm A with both labels, arm B with the smaller one filed under the bigger as
+  `+CODE`; merge when the surviving label's benchmark P/R hold (Gambian Wolof into Wolof: wol BOUQuET recall
+  0.985 -> 0.995, precision unchanged).
+- Check that every planned label really got its data in arm B (train sizes in the log) before reading results. Worked example: Central Pame `pbs`
 (1,258 lines) next to Northern Pame `pmq`: without pbs, pmq precision on Pame speech was 0.44 (all Central Pame
 fell into pmq); with pbs, pbs precision 0.985, recall 0.76 (whole segments), pmq recall -0.5 points.
 

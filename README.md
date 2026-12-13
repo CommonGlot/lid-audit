@@ -15,6 +15,7 @@ To use them with Claude Code, copy the folders under `skills/` into `.claude/ski
 - `dataset_lid_report.py`: run a LID model over a new dataset; per language: corpus folder, recall, top predictions.
 - `family_proxy.py`: small fastText A/B on one label and its neighbours, with and without new data.
 - `proxy_score.py`: recall, precision, pulled-in lines and F1 per label for a proxy run.
+- `joint_decide.py`: per-label decisions (add, data, pending, drop) from a joint proxy over a whole dataset.
 - `decontam_scan.py`: find benchmark sentences inside the corpus (dry run).
 - `crawl_prefix.py`: polite crawl of one site under a path prefix.
 

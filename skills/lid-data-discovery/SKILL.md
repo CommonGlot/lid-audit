@@ -38,8 +38,17 @@ Tags in datasets are often wrong (BOUQuET `pbs` is Northern Pame `pmq`; script t
 
 ## 4. Cleaning
 
-Extract text only, strip annotations (`<noise>`, `[laugh]`, speaker tags), NFC, one text per line, drop very short
-lines (< 4 words, or < 20 characters for scripts without spaces). Legacy-font PDFs: build the character map from one
+Extract text only, strip annotations (`<noise>`, `[laugh]`, speaker tags, in any spelling), control characters,
+NFC, one sentence per line (split at line breaks and sentence ends; cut long unpunctuated runs into ~25-word
+pieces), drop very short lines (< 4 words, or < 20 characters for scripts without spaces) and lines under 60%
+letters. Text in mathematical letters (𝗇𝗒𝖺) is turned into plain letters with NFKC.
+
+Speech transcripts and other spoken data carry the standard language: speakers of Hindi-belt languages, Arabic
+dialects or creoles often say whole sentences in Hindi, MSA or English. Besides the vocabulary rule, drop lines the
+current model gives to a contact language with p >= 0.9, also for close pairs (precision over recall); a sibling
+such as Southern Pashto for Northern Pashto is not a contact language. The same text can appear under two labels
+of one dataset (the same speaker filed twice): remove such lines from both. Keep the dataset's dev/test out of
+training and add them to the decontamination test sets. Legacy-font PDFs: build the character map from one
 rendered page and check it on words of the language. Then the corpus-audit skill's cleaning rules: contact
 language, script check, duplicates, decontamination, noise to zxx.
 

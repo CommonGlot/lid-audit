@@ -13,7 +13,7 @@ Recipe as v4 (softmax, dim 96, 2 epochs, lr 0.8, minn 2, maxn 5, 2M buckets, cro
 EVAL_JSONL: {"bench": name, "gold": ["iso_Script", ...], "text": ...} per line: the family's benchmark lines, other
 labels' lines (for false positives) and any own test set. Writes OUT_DIR/results.json; score it with proxy_score.py.
 """
-import argparse, collections, json, os, random, subprocess
+import argparse, collections, json, os, random, subprocess, zlib
 from pathlib import Path
 
 import fasttext
@@ -48,20 +48,30 @@ def main():
     ap.add_argument("--threads", type=int, default=32)
     ap.add_argument("--target", required=True)
     ap.add_argument("--temp-all", action="store_true")
-    ap.add_argument("--labels", required=True)
+    ap.add_argument("--labels", required=True, help="comma list of iso (with --script) or iso_Script labels, or @file with one per line")
     ap.add_argument("--script", default="Latn")
+    ap.add_argument("--arms", default="AB", help="arms to train, e.g. B to rerun one arm")
+    ap.add_argument("--new-dir", default=None, help="folder of LABEL.txt files (iso_Script) added in arm B; NEW_FILE is then ignored")
     a = ap.parse_args()
-    if "=" in a.new:
+    if a.labels.startswith("@"):
+        a.labels = ",".join(x.strip() for x in open(a.labels[1:]) if x.strip())
+    if a.new_dir:
+        adds = {p.stem: [x.strip() for x in open(p, encoding="utf-8") if x.strip()] for p in sorted(Path(a.new_dir).glob("*.txt"))}
+    elif "=" in a.new:
         adds = {k: [x.strip() for x in open(v, encoding="utf-8") if x.strip()] for k, v in (y.split("=") for y in a.new.split(";"))}
     else:
         adds = None
-    labels = [l for l in a.labels.split(",") if Path(a.data, l + "_" + a.script).is_dir() or (adds and l in adds)]
+    full = lambda l: l if "_" in l else l + "_" + a.script     # a label given as iso uses --script
+    if adds is not None:
+        adds = {full(k): v for k, v in adds.items()}
+    labels = [full(l) for l in a.labels.split(",")]
+    labels = [l for l in labels if Path(a.data, l).is_dir() or (adds and l in adds)]
     print("labels", labels, flush=True)
     out = Path(a.out); out.mkdir(parents=True, exist_ok=True)
     rng = random.Random(0)
-    files = {l: sorted(Path(a.data, l + "_" + a.script).glob("*.txt")) for l in labels}
+    files = {l: sorted(Path(a.data, full(l)).glob("*.txt")) for l in labels}
     if adds is None:
-        adds = {a.target: [x.strip() for x in open(a.new, encoding="utf-8") if x.strip()]}
+        adds = {} if a.new == "none" else {full(a.target): [x.strip() for x in open(a.new, encoding="utf-8") if x.strip()]}
     n = {l: {f: count(f) for f in fs} for l, fs in files.items()}
     tot = {l: sum(v.values()) for l, v in n.items()}
     nmax = max(tot.values())
@@ -75,7 +85,7 @@ def main():
             lines = []
             for f, nf in n[l].items():
                 k = nf if tot[l] <= a.cap else round(a.cap * nf / tot[l])
-                lines += sample(f, k, random.Random(hash((l, f.name)) & 0xffff))
+                lines += sample(f, k, random.Random(zlib.crc32(f"{l}/{f.name}".encode())))
             real = tot[l]
             if arm == "B" and l in adds:
                 lines += adds[l]
@@ -90,15 +100,16 @@ def main():
                 while len(lines) < target:
                     lines.append(base[len(lines) % len(base)])
             sizes[l] = len(lines)
-            lines_all += [f"__label__{l}_{a.script} {x}" for x in lines]
+            lines_all += [f"__label__{full(l)} {x}" for x in lines]
         random.Random(1).shuffle(lines_all)
-        p.write_text("\n".join(lines_all) + "\n", encoding="utf-8")
+        with open(p, "w", encoding="utf-8") as fo:
+            fo.write("\n".join(lines_all) + "\n")
         print(arm, "train sizes", sizes, flush=True)
         return p, sizes
 
     ev = [json.loads(l) for l in open(a.eval, encoding="utf-8")]
     results = {}
-    for arm in ("A", "B"):
+    for arm in a.arms:
         p, sizes = build(arm)
         for seed in [int(s) for s in a.seeds.split(",")]:
             kw = dict(input=str(p), loss="softmax", dim=96, epoch=2, lr=0.8, minn=2, maxn=5, wordNgrams=1,
@@ -115,8 +126,9 @@ def main():
             preds = [x[0].replace("__label__", "") for x in preds]
             results[f"{arm}{seed}"] = {"preds": preds, "recipe": used, "sizes": sizes}
             print("trained", arm, seed, used, flush=True)
-    json.dump({"eval": [(r["bench"], r["gold"]) for r in ev], "runs": results}, open(out / "results.json", "w"))
-    os.remove(out / "train_A.txt"); os.remove(out / "train_B.txt")
+    json.dump({"eval": [(r["bench"], r["gold"]) for r in ev], "runs": results}, open(out / f"results{'' if a.arms == 'AB' else '_' + a.arms}.json", "w"))
+    for arm in a.arms:
+        os.remove(out / f"train_{arm}.txt")
     print("DONE", flush=True)
 
 
