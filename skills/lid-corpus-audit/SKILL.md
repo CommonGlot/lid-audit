@@ -108,6 +108,9 @@ read samples before acting. What it found:
   reference and date fragments (p < 0.3) are dropped.
 - **Synthetic n-gram files** (random readable strings) can become sinks for mojibake; remove them when a web test
   shows the label pulling real text.
+- **Random fill files for rare scripts** (random text in the script, topping a label up to 10k lines) are only a
+  stand-in: once a label has real text (>= 1,000 lines or >= 10,000 words), move the fill file to excluded/. Pages
+  of other scripts that still land on such labels are script misses: gate them with GlotScript, not with data.
 
 The model is wrong on many close pairs, so a sibling call alone never removes a line. Read 10-20 dropped lines per
 file first. Seen so far: the model was right on kin->run, lug->nyn, nno->nob, dty->npi (the lines were Kirundi,
