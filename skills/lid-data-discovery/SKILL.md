@@ -16,7 +16,9 @@ Look first for text in the domain where the label fails (chat, web, law, speech)
 4. Papers on the language (grammars, corpora, dictionaries with example sentences).
 5. Bible sites (eBible, Bible.is, YouVersion, ScriptureEarth); government and NGO school books; community and
    radio sites; localisation projects.
-6. Crawl a site ourselves when nothing is downloadable: `scripts/crawl_prefix.py` (one host, one path prefix,
+6. A labelled Common Crawl snapshot (lid-evaluation section 7): the `und_<script>` pages and the pages of small
+   labels are leads for languages and spellings we lack; check each with section 3 before use.
+7. Crawl a site ourselves when nothing is downloadable: `scripts/crawl_prefix.py` (one host, one path prefix,
    respects robots.txt and crawl-delay, a descriptive user agent).
 
 Any licence is acceptable for research use. Never ask owners to send data. Downloadable -> use; else crawl.

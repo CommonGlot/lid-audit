@@ -1,6 +1,6 @@
 ---
 name: lid-corpus-audit
-description: Rules for deciding where text and labels go in the GlotLID corpus (data/, pending/, small/, drop/), when to merge, how to find and remove contamination, test-set decontamination, duplicates, noise labels, file naming and commits. Use when adding a source, moving or merging a label, cleaning a file, or acting on weak labels after a full train.
+description: Rules for deciding where text and labels go in the GlotLID corpus (data/, pending/, small/, drop/), when to merge, how to find and remove contamination, test-set decontamination, duplicates, noise labels, file naming, commits, and the self-check of a trained model on its own data. Use when adding a source, moving or merging a label, cleaning a file, or acting on weak labels after a full train.
 ---
 
 # LID corpus audit
@@ -90,3 +90,39 @@ For each language L of a new source (after the discovery skill's cleaning):
   Files over 10 MiB are LFS with their own `.gitattributes` line.
 - Any licence is fine for research use. Never ask data owners to send data; if it is downloadable use it, otherwise
   crawl the same kind of text.
+
+## 7. Self-check: the trained model on its own training data
+
+After every full train, run the model and GlotScript over every training file (`scripts/corpus_check.py`). A model
+agrees with its own data too readily, so each disagreement is a strong hint. Per file: lines whose top-1 is another
+label at p >= 0.5, lines with p < 0.3, lines outside the label's script, markup lines. Sort files by these counts and
+read samples before acting. What it found:
+- **Source side of parallel data.** Mined or aligned text (JW, MT560, Bible pairs) often holds the other side:
+  French/English in Kpelle files, Swahili in a Swati file, Portuguese in Kabuverdianu, Spanish in Quechua. Drop with
+  the contact-language rule at p >= 0.8 plus function words (>= 2 hits and >= 15% of words, or >= 1 hit at p >= 0.95).
+- **Alignment marks** (`<Moses>`, `<127>:<4>`) in MT-derived files: unwrap the text and drop what is left of the marks.
+  They taught one label that angle brackets mean that label.
+- **Wrong file label**: a whole file of a sibling language (Kituba filed as Kongo, Latin-script lines in an
+  Arabic-script file). Move it to its true label as a new file.
+- **Code and OCR junk inside web text** (encyclopedic and newspaper corpora): code lines go to zxx_Code, list,
+  reference and date fragments (p < 0.3) are dropped.
+- **Synthetic n-gram files** (random readable strings) can become sinks for mojibake; remove them when a web test
+  shows the label pulling real text.
+
+The model is wrong on many close pairs, so a sibling call alone never removes a line. Read 10-20 dropped lines per
+file first. Seen so far: the model was right on kin->run, lug->nyn, nno->nob, dty->npi (the lines were Kirundi,
+Runyankore, Bokmal, Nepali) and wrong on hyw->hye (Western Armenian in classical spelling), kmr->diq (real Kurmanji),
+arz->arb (Egyptian forms such as مش, ده), lzh->cmn (real Classical Chinese), grc->ell (polytonic Koine). Apply the
+sibling cut only to the pairs the samples confirm; elsewhere only drop lines going to English or a zxx label.
+For each `-nfd` copy, drop the same lines (match on NFC).
+
+## 8. Open findings to audit
+
+Leads from the self-check and the web test that still need evidence (markers, a second LID, a proxy):
+- close sisters with large shares of their training lines called the sibling: ndo->kua 14%, meu->hmo 8%,
+  nnb->koo 6%, nde->zul 6%, gug->nhd ~45%, cly->cya 36%;
+- yue lines in standard written Chinese (mixed: some are Cantonese, some are not);
+- hrv->bos, nds->gos and kin/run in other sources than the one cleaned;
+- markup and template lines (HTML, wiki templates) on web pages: candidate for a separate zxx label (zxx_Html), not
+  yet screened;
+- labels that pull other languages in the web test (lid-evaluation section 7) before their training data is checked.

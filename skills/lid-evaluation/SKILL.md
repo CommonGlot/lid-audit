@@ -1,6 +1,6 @@
 ---
 name: lid-evaluation
-description: How to test a change to the GlotLID corpus or a GlotLID model - benchmarks, scoring rules, our own test sets when no benchmark exists, the fast family proxy A/B, false-positive (FPR) checks, the paired 60M screen and the full train. Use before any label moves into data/, after adding or cleaning data, and after every full train.
+description: How to test a change to the GlotLID corpus or a GlotLID model - benchmarks, scoring rules, our own test sets when no benchmark exists, the fast family proxy A/B, false-positive (FPR) checks, Common Crawl as a test bed, the paired 60M screen and the full train. Use before any label moves into data/, after adding or cleaning data, and after every full train.
 ---
 
 # LID evaluation
@@ -106,3 +106,20 @@ Evaluate the new model and all competitor LIDs on every benchmark; per (label, b
 - ALL_FAIL: every model < 0.50 (check the benchmark first).
 
 The flagged labels are the work list for the lid-corpus-audit skill.
+
+## 7. Common Crawl as a test bed
+
+Benchmarks are clean sentences; the web is not. Labelling a fresh Common Crawl snapshot (WET text) with the model
+shows which labels pull text of other languages, at real frequencies. No gold labels are needed:
+- per page: lines repeated >= 3 times in one WET file removed (boilerplate), GlotScript script counts, top-3 labels;
+- a page goes to its label only when the label's script covers >= 0.2 of its letters; otherwise it is a certain
+  error (`script_miss`) and goes to `und_<script>`;
+- per label (`scripts/fpr_audit.py`): pages, median score, share with score < 0.5, script misses, and pages where CC's
+  own CLD2 tag names another language that is not a macrolanguage or member of the label (`macro.tsv`, from the SIL
+  macrolanguage table). Rank by script miss + CLD2 disagreement relative to the label's page count: a small label
+  with many pulled pages is a sink;
+- read 20 pages of each flagged label, then trace the cause into its training files (corpus-audit section 7).
+Found this way: an English-in-Braille label pulling GBK mojibake Chinese (a synthetic n-gram file), a Kpelle label
+pulling pages with angle brackets (alignment marks in its training data).
+Code pages: the zxx_Code label takes pages that are mostly code. Re-label each line of such a page; when one real
+label holds >= 0.5 of the characters and its script fits, the page belongs to that language.
