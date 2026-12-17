@@ -119,13 +119,19 @@ arz->arb (Egyptian forms such as مش, ده), lzh->cmn (real Classical Chinese),
 sibling cut only to the pairs the samples confirm; elsewhere only drop lines going to English or a zxx label.
 For each `-nfd` copy, drop the same lines (match on NFC).
 
-## 8. Open findings to audit
+## 8. Web noise labels
+
+Markup, templates, URLs and code from web pages are noise labels built from Common Crawl lines with no prose
+(`scripts/zxx_build.py`: no run of >= 4 plain words, code lines nearly all ASCII, <= 20 lines per site and type, no
+emails, URL queries cut): zxx_Html (tags, templates, shortcodes), zxx_Url (URLs, paths), zxx_Code by type. Test on
+held-out WET files (`scripts/zxx_testset.py`, `scripts/zxx_eval.py`): share of each type caught, and prose lines
+pulled per 200k. Lines of a few words plus a long URL go to zxx_Url; strip URLs before line-level LID when that matters.
+
+## 9. Open findings to audit
 
 Leads from the self-check and the web test that still need evidence (markers, a second LID, a proxy):
 - close sisters with large shares of their training lines called the sibling: ndo->kua 14%, meu->hmo 8%,
   nnb->koo 6%, nde->zul 6%, gug->nhd ~45%, cly->cya 36%;
 - yue lines in standard written Chinese (mixed: some are Cantonese, some are not);
 - hrv->bos, nds->gos and kin/run in other sources than the one cleaned;
-- markup and template lines (HTML, wiki templates) on web pages: candidate for a separate zxx label (zxx_Html), not
-  yet screened;
 - labels that pull other languages in the web test (lid-evaluation section 7) before their training data is checked.

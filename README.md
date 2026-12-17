@@ -19,6 +19,7 @@ To use them with Claude Code, copy the folders under `skills/` into `.claude/ski
 - `decontam_scan.py`: find benchmark sentences inside the corpus (dry run).
 - `corpus_check.py`: run a trained model and GlotScript over its own training files; per-file disagreements.
 - `fpr_audit.py`: per-label pull audit of a labelled Common Crawl snapshot (script misses, CLD2 disagreement).
+- `zxx_build.py`, `zxx_testset.py`, `zxx_eval.py`: web noise labels (markup, URLs, code by type) from Common Crawl and their test.
 - `crawl_prefix.py`: polite crawl of one site under a path prefix.
 
 ## Contributing
